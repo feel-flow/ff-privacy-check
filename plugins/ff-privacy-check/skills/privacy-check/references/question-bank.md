@@ -117,7 +117,7 @@
 - 特定のサブディレクトリ（パスは「その他」に自由記述）
 - 分からない（カレント repo 全体として扱う）
 
-使い道: 段 0 下読みと段 2 実測の範囲。`.privacy-check/profile.md` と所見レポートは**この対象ディレクトリの直下**に置く。除外ディレクトリ（node_modules / vendor / dist / build / .git / coverage / .next / .astro / .venv / venv / __pycache__ / .vercel / .output / .nuxt / .svelte-kit / target）は常に外す。段 0 で読んだ対象と違う答えになったときは、新しい対象で段 0 をやり直す。
+使い道: 段 0 下読みと段 2 実測の範囲。`.privacy-check/profile.md` と所見レポートは**この対象ディレクトリの直下**に置く。除外ディレクトリ（node_modules / vendor / dist / build / .git / coverage / .next / .astro / .venv / venv / `__pycache__` / .vercel / .output / .nuxt / .svelte-kit / target）は常に外す。段 0 で読んだ対象と違う答えになったときは、新しい対象で段 0 をやり直す。
 
 ## 下読みによる質問文の具体化
 
@@ -126,12 +126,12 @@
 | 検出したもの（正規表現は pattern ファイルと同じ） | 差し込む質問 |
 | --- | --- |
 | 認証ライブラリ（pattern-3: next-auth / @auth/core / passport / devise / django.contrib.auth / firebase/auth / @supabase/auth / lucia / better-auth / auth0 / amazon-cognito / keycloak） | Q4 の冒頭に「`<ライブラリ名>` が見つかりました。」を足す |
-| アップロード処理（pattern-5: `multer|formidable|busboy|putObject|upload\(|storage\.(from|bucket)|createWriteStream`） | Q2 の冒頭に「`<path>` に画像の保存処理が見つかりました。」を足す |
-| 本人確認書類に関わる語（pattern-5: `kyc|identity|id_card|license|passport`） | Q2 の冒頭に「`<path>` に本人確認書類に関わる処理が見つかりました。」を足す |
-| スケジュールジョブ・削除処理（pattern-5: `retention|purge|anonymi[sz]e|pseudonymi[sz]e|delete.*(older|before|expired)|cron|schedule`） | Q3 の冒頭に「`<path>` に定期ジョブが見つかりました。削除処理は含まれますか。」を足す |
-| 監視 SDK（pattern-1: `@sentry|datadog|newrelic|cloudwatch|opentelemetry`） | Q6 の冒頭に「`<SDK 名>` の設定が見つかりました。」を足す |
+| アップロード処理（pattern-5: `multer\|formidable\|busboy\|putObject\|upload\(\|storage\.(from\|bucket)\|createWriteStream`） | Q2 の冒頭に「`<path>` に画像の保存処理が見つかりました。」を足す |
+| 本人確認書類に関わる語（pattern-5: `kyc\|identity\|id_card\|license\|passport`） | Q2 の冒頭に「`<path>` に本人確認書類に関わる処理が見つかりました。」を足す |
+| スケジュールジョブ・削除処理（pattern-5: `retention\|purge\|anonymi[sz]e\|pseudonymi[sz]e\|delete.*(older\|before\|expired)\|cron\|schedule`） | Q3 の冒頭に「`<path>` に定期ジョブが見つかりました。削除処理は含まれますか。」を足す |
+| 監視 SDK（pattern-1: `@sentry\|datadog\|newrelic\|cloudwatch\|opentelemetry`） | Q6 の冒頭に「`<SDK 名>` の設定が見つかりました。」を足す |
 | 自動更新設定（pattern-2: dependabot.yml / renovate.json 等） | Q8 の冒頭に「自動更新の設定が見つかりました。マージまでの日数を教えてください。」を足す |
-| Webhook 受信・外部 API 呼び出し（pattern-4: `webhook`、`(fetch|axios|got|requests|httpx|http\.get|urllib)\(.*https?://`） | Q9 の冒頭に「`<path>` に Webhook の受信（または外部 API の呼び出し）が見つかりました。」を足す |
+| Webhook 受信・外部 API 呼び出し（pattern-4: `webhook`、`(fetch\|axios\|got\|requests\|httpx\|http\.get\|urllib)\(.*https?://`） | Q9 の冒頭に「`<path>` に Webhook の受信（または外部 API の呼び出し）が見つかりました。」を足す |
 
 ## profile.md がある場合
 
