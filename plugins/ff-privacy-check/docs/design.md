@@ -145,7 +145,7 @@ claude plugin marketplace add feel-flow/ff-privacy-check
 claude plugin install ff-privacy-check@ff-privacy-check
 ```
 
-Codex CLI は同じ marketplace を読めるため、記事 B では 1 行の補足に留める。
+Codex CLI は同じ marketplace を読めるため、記事 B では 1 行の補足に留める（Codex での動作は未確認。[README](../README.md) の Codex の節を参照）。
 
 ### 動作確認
 

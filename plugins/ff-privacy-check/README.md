@@ -13,8 +13,16 @@ claude plugin marketplace add feel-flow/ff-privacy-check
 claude plugin install ff-privacy-check@ff-privacy-check
 ```
 
-Codex CLI は `codex plugin marketplace add feel-flow/ff-privacy-check` と `codex plugin add ff-privacy-check@ff-privacy-check`（問診は対話で 1 問ずつ進みます）。
+### Codex（動作未確認）
 
+いまサポートしているのは Claude Code です。**Codex CLI でも Codex アプリでも、動作はまだ確かめていません。** 検査には、上の Claude Code の手順をお使いください。
+
+Codex CLI で試す場合のコマンドは次のとおりです。Codex アプリでの入れ方は、まだご案内できません。
+
+```bash
+codex plugin marketplace add feel-flow/ff-privacy-check
+codex plugin add ff-privacy-check@ff-privacy-check
+```
 
 ## 使い方
 
