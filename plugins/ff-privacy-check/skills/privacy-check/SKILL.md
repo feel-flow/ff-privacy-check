@@ -28,11 +28,11 @@ description: 個人情報流出につながるシステム側の欠陥を簡易�
 
 段 0 と段 2 の実測は読むだけで行う（例外は下の 2 ファイルへの書き込みだけ）。
 
-- 許可: grep、ファイル読み取り、パッケージマニフェストと lock ファイルの読み取り、`git ls-files`
+- 許可: grep、ファイル読み取り、同梱の `scripts/safe-excerpt.sh`（該当行を伏せて開く）、パッケージマニフェストと lock ファイルの読み取り、`git ls-files`
 - 禁止: ビルド、テスト実行、パッケージのインストール、外部送信（`npm audit` など registry へ問い合わせるコマンドを含む）、git 書き込み（commit / push / stash / checkout）、対象 repo のファイル変更。**書いてよいファイルは 2 つだけ**: `.privacy-check/profile.md`（段 1.5 で作成・更新し、段 2 で新しい裁定を追記する）と、段 3 の所見レポート `privacy-check-report-YYYYMMDD.md`。それ以外は読むだけ
 - 除外ディレクトリ: `node_modules` / `vendor` / `dist` / `build` / `.git` / `coverage` / `.next` / `.astro` / `.venv` / `venv` / `__pycache__` / `.vercel` / `.output` / `.nuxt` / `.svelte-kit` / `target`。grep には `--exclude-dir={node_modules,vendor,dist,build,.git,coverage,.next,.astro,.venv,venv,__pycache__,.vercel,.output,.nuxt,.svelte-kit,target}` を付け（brace 展開は bash / zsh の両方で効く。変数にまとめると zsh では単語分割されないので使わない）、find には同じ名前の prune を入れる
 - 除外ファイル: `--exclude='.env*' --exclude='*.min.js' --exclude='*.map' --exclude='*.lock' --exclude='*-lock.json' --exclude='*-lock.yaml'`。`.env*` の中身は読まない（追跡状態だけを `git ls-files` で見る）。minified JS と lock ファイルは 1 行が巨大で `head` の枠を食いつぶす
-- 読んだ秘密情報（キー・トークン・パスワード）は値をレポートに書かない。パスと行番号だけ書く。一致行を出力する grep はすべて `cut -d: -f1,2` で path:line に切り詰めてから出力する（grep の段階では値を一切出さない）。該当行を開いて確認するときは `sed -n "<行番号>p" <path> | sed -E "s/\"[^\"]{16,}\"/\"***\"/g; s/'[^']{16,}'/'***'/g; s/([:=][[:space:]]*)[^[:space:]\"']{20,}/\1***/g; s/((password|passwd|pwd|secret|token|api[_-]?key|apikey|authorization|cookie|private[_-]?key|client[_-]?secret)[A-Za-z0-9_]*[\"']?[[:space:]]*[:=][[:space:]]*)(\"[^\"]*\"|'[^']*'|[^,;]+)/\1***/Ig"` の形で伏せ字を通す（引用符内の任意文字 16 文字以上と、`=` / `:` の後ろの 20 文字以上、および password / secret / token / api_key 等のキー名に続く値は長さによらず `***` へ）
+- 読んだ秘密情報（キー・トークン・パスワード）は値をレポートに書かない。パスと行番号だけ書く。一致行を出力する grep はすべて `cut -d: -f1,2` で path:line に切り詰めてから出力する（grep の段階では値を一切出さない）。該当行を開いて確認するときは、この SKILL.md と同じディレクトリの `scripts/safe-excerpt.sh` を実パスで特定し、`bash <実パス>/scripts/safe-excerpt.sh <path> <行番号>` だけで開く（`sed -n` や `cat` で行を直接開かない）。safe-excerpt は文字列リテラル・メールアドレス・2 桁以上の数字・`=` / `:` の後ろの値・ASCII 以外の文字の並びを長さによらず伏せ、password / secret / token / api_key 等のキー名に続く値も伏せる。エスケープを含む行・伏せた後も引用符が残る行・長すぎる行は本文を出さず `path:line` だけへ退化する
 
 ## 段 0: 下読み
 

@@ -4,7 +4,7 @@
 
 **配布構成（現行）**: ソースの正本は株式会社フィールフロウの社内リポジトリ（非公開）の `plugins/ff-privacy-check/` にあり、公開リポジトリ feel-flow/ff-privacy-check は一方向同期のミラー（公開側は `plugins/ff-privacy-check/` + ルート `.claude-plugin/marketplace.json`、source は `./plugins/ff-privacy-check`）。公開側を直接編集しても次回の同期で消える。
 
-実装（`skills/privacy-check/SKILL.md` と `references/`）は、公開前のレビューで次を spec より厳しくしている: 段 1.5 の表は裁定列つきの 5 列、`未検出` は「無い」ではなく「読めなかった」、問診の答えだけで検査を省かない（段 0 で未検出の場合のみ）、Q10 で対象が変わったら段 0 をやり直す、段 2 で新たに見つかった食い違いは段 1.5 へ戻す、除外ディレクトリは 16 個と `.env*` / minified / lock、一致行を出す grep は path:line のみ出力し該当行は伏せ字 sed を通して開く、問診の選択肢は AskUserQuestion の上限（2〜4 件）に合わせて小問に分ける、repo 内の保存済みプロファイルを段 0 で探索する。spec と実装が食い違うときは実装を正とする。
+実装（`skills/privacy-check/SKILL.md` と `references/`）は、公開前のレビューで次を spec より厳しくしている: 段 1.5 の表は裁定列つきの 5 列、`未検出` は「無い」ではなく「読めなかった」、問診の答えだけで検査を省かない（段 0 で未検出の場合のみ）、Q10 で対象が変わったら段 0 をやり直す、段 2 で新たに見つかった食い違いは段 1.5 へ戻す、除外ディレクトリは 16 個と `.env*` / minified / lock、一致行を出す grep は path:line のみ出力し該当行は同梱の `scripts/safe-excerpt.sh` だけで開く（値は長さによらず伏せ、伏せきれない行は path:line へ退化）、問診の選択肢は AskUserQuestion の上限（2〜4 件）に合わせて小問に分ける、repo 内の保存済みプロファイルを段 0 で探索する。spec と実装が食い違うときは実装を正とする。
 
 ## 5 つの欠陥パターン（共通の軸）
 

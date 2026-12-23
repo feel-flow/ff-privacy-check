@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { spawnSync } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -204,8 +205,8 @@ test("SKILL.md has frontmatter, references, stages and read-only rules", () => {
   assert.match(skill, EXCLUDE_DIR, "除外ディレクトリの記載が無い");
   assert.match(skill, EXCLUDE_ENV, ".env* を読まない規定が無い");
   assert.match(skill, /値をレポートに書かない/, "秘密情報の値を書かない規定が無い");
-  assert.match(skill, /\[\^\\"\]\{16,\}/, "該当行を開くときの伏せ字（任意文字 16 文字以上）の規定が無い");
-  assert.match(skill, /password\|passwd\|pwd\|secret\|token\|api\[_-\]\?key/, "キー名に続く値を長さによらず伏せる規定が無い");
+  assert.match(skill, /scripts\/safe-excerpt\.sh <path> <行番号>/, "該当行を開く共通の safe-excerpt の規定が無い");
+  assert.match(skill, /`sed -n` や `cat` で行を直接開かない/, "行を直接開かない規定が無い");
   assert.match(skill, /Q1 から/, "profile.md が読めないときの規定が無い");
   assert.match(
     skill,
@@ -224,30 +225,79 @@ test("SKILL.md has frontmatter, references, stages and read-only rules", () => {
   assert.match(skill, /\*\/\.privacy-check\/profile\.md/, "repo 内の保存済みプロファイルを探索する規定が無い");
 });
 
-test("the read-time mask hides short and quoted-key secrets (behavioral, bash and zsh)", () => {
-  const skill = read(join(skillDir, "SKILL.md"));
-  const m = skill.match(/sed -n "<行番号>p" <path> \| (sed -E ".*?\/Ig")`/s);
-  assert.ok(m, "SKILL.md に該当行を開く sed が無い");
-  const mask = m[1];
-  const sample = [
+// 再表示の経路は safe-excerpt 1 本だけ。5 pattern も同じ経路を指し、行を直接開く sed を持たない。
+test("all five patterns reopen lines only through the shared safe-excerpt", () => {
+  for (let n = 1; n <= 5; n += 1) {
+    const file = readdirSync(join(skillDir, "references")).find((name) => name.startsWith(`pattern-${n}-`));
+    assert.ok(file, `pattern-${n} が無い`);
+    const body = read(join(skillDir, "references", file));
+    assert.match(body, /scripts\/safe-excerpt\.sh <path> <行番号>/, `${file}: safe-excerpt を使っていない`);
+    assert.ok(!body.includes('sed -n "<行番号>p"'), `${file}: 行を直接開く sed が残っている`);
+  }
+});
+
+const SAFE_EXCERPT = join(skillDir, "scripts", "safe-excerpt.sh");
+const excerpt = (shell, file, line) => spawnSync(shell, ["-c", 'bash "$0" "$1" "$2"', SAFE_EXCERPT, file, String(line)], { encoding: "utf8" });
+
+test("safe-excerpt hides short PII and secrets regardless of length (behavioral, bash and zsh)", () => {
+  assert.ok(statSync(SAFE_EXCERPT).size > 0, "safe-excerpt が無い");
+  const dir = mkdtempSync(join(tmpdir(), "ffpc-excerpt-"));
+  const src = join(dir, "sample.ts");
+  // 1 行ずつ、短いメール・電話・住所・カード番号・資格情報を混ぜる（すべて合成値）
+  // 同期の禁止パターンや GitHub の push protection に当たる形はソースへ連続では置かない。一時ファイルへ書く直前に組み立てる。
+  const githubToken = "gh" + "p_" + "SYNTHETICtokenValueF23";
+  const liveSecret = "sk" + "_live_" + "SYNTHETICabcdefghijklmnop";
+  const slackWebhook = "https://hooks.slack" + ".com/services/" + "T024BE7LD/B01234567/abcdEFGHijklMNOPqrstUVWX";
+  const lines = [
     '{"password":"short","token":"abc","user":"ok"}',
     'const o = { maxAge: 3600, password: "demo-short-key" };',
     "API_KEY=abc Authorization: Bearer xyz",
-  ].join("\n");
-  // zsh が無い環境（CI の ubuntu など）では bash だけで検査する
+    'logger.info("user", email, "a@b.jp", "03-1234-5678");',
+    "const addr = { address: \"東京都千代田区1-1\", card: '4111 1111 1111 1111', zip: 1000001 };",
+    "console.log(`mail ${u.email} x@y.co`);",
+    "// 連絡先 山田花子 a@b.jp 090 1234 5678",
+    `webhook: ${slackWebhook}`,
+    "AccountKey=Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq",
+    `// rotate ${githubToken} and ${liveSecret} soon`,
+  ];
+  writeFileSync(src, lines.join("\n") + "\n");
+  const secrets = ["short", '"abc"', "demo-short-key", "=abc", "Bearer xyz", "a@b.jp", "03-1234", "東京都", "千代田", "4111", "1000001", "x@y.co", "山田", "1234 5678", "hooks.slack.com", "abcdEFGH", "Eby8vdM", "SYNTHETIC"];
   const shells = ["bash", ...(spawnSync("zsh", ["-c", "true"]).status === 0 ? ["zsh"] : [])];
-  for (const shell of shells) {
-    const { status, stdout } = spawnSync(
-      shell,
-      ["-c", `printf '%s' "$0" | ${mask}`, sample],
-      { encoding: "utf8" }
-    );
-    assert.equal(status, 0, `${shell}: sed が失敗`);
-    for (const secret of ['"short"', '"abc"', "demo-short-key", "=abc", "Bearer xyz"]) {
-      assert.ok(!stdout.includes(secret), `${shell}: 秘密情報が残っている: ${secret} → ${stdout}`);
+  try {
+    for (const shell of shells) {
+      for (let n = 1; n <= lines.length; n += 1) {
+        const { status, stdout } = excerpt(shell, src, n);
+        assert.equal(status, 0, `${shell}: safe-excerpt が失敗（line ${n}）`);
+        assert.ok(stdout.startsWith(`${src}:${n}: `), `${shell}: 位置が出ていない: ${stdout}`);
+        for (const secret of secrets) assert.ok(!stdout.includes(secret), `${shell}: 値が残っている: ${secret} → ${stdout}`);
+      }
+      // 構造（識別子・記号）は残る
+      assert.match(excerpt(shell, src, 4).stdout, /logger\.info\(<str>, email, <str>, <str>\);/);
     }
-    assert.ok(stdout.includes('"user":"ok"'), `${shell}: 秘密情報でない値まで消えている`);
-  }
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test("safe-excerpt degrades to path:line when it cannot mask safely", () => {
+  const dir = mkdtempSync(join(tmpdir(), "ffpc-excerpt-"));
+  const src = join(dir, "sample.js");
+  writeFileSync(src, [
+    'const s = "say \\"SYNTHETIC-ESC-F23\\" to a@b.jp";',
+    "const t = `multi-line SYNTHETIC-OPEN-F23",
+    "SYNTHETIC_MULTILINE_MIDDLE_F23",
+    `const long = "${"x".repeat(500)}SYNTHETIC-LONG-F23";`,
+  ].join("\n") + "\n");
+  writeFileSync(join(dir, ".env.local"), "SECRET=SYNTHETIC-ENV-F23\n");
+  try {
+    for (let n = 1; n <= 4; n += 1) {
+      const { status, stdout } = excerpt("bash", src, n);
+      assert.equal(status, 0);
+      assert.match(stdout, new RegExp(`^${src.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}:${n}: （安全に伏せられないため本文を省略`), stdout);
+      assert.ok(!stdout.includes("SYNTHETIC-"), stdout);
+    }
+    const env = excerpt("bash", join(dir, ".env.local"), 1);
+    assert.ok(env.stdout.includes(".env の中身は表示しません") && !env.stdout.includes("SYNTHETIC-"), env.stdout);
+    for (const bad of [["0"], ["x"]]) assert.notEqual(excerpt("bash", src, bad[0]).status, 0, `不正な行番号 ${bad[0]} を受け付けた`);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
 test("README documents the command, the five stages and ignore targets", () => {
